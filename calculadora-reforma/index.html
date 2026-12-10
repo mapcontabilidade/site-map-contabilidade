@@ -42,6 +42,7 @@ html.locked body>*:not(#mapgate){display:none!important}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Simule o impacto da Reforma Tributária (IBS e CBS) nos impostos da sua empresa. Calculadora da MAP Contabilidade.">
 <title>Calculadora da Reforma Tributária</title>
+<meta name="claude:search" content="Calculadora da Reforma Tributária da MAP Contabilidade. A empresa informa regime, atividade, faturamento, pró-labore, salários e compras e vê quanto paga de impostos de 2026 a 2033 com IBS e CBS, comparando Simples tradicional, Simples híbrido e Lucro Presumido. Gera relatório em PDF. Visual em vermelho, preto e branco.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
@@ -247,6 +248,8 @@ details.foot ul{margin:8px 0 0; padding-left:18px; display:grid; gap:6px}
 .fab svg{width:20px; height:20px}
 @media (max-width:560px){ .fab span{display:none} .fab{padding:14px} }
 
+.pdfbar{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.pdfbar .btn:disabled{opacity:.6; cursor:wait}
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 </style>
 </head>
@@ -287,6 +290,10 @@ details.foot ul{margin:8px 0 0; padding-left:18px; display:grid; gap:6px}
         </select>
       </div>
       <div class="field">
+        <label for="empresa">Nome da empresa <span style="font-weight:500;color:var(--muted)">(opcional, sai no relatório)</span></label>
+        <input id="empresa" type="text" autocomplete="organization" maxlength="80" placeholder="Ex.: Padaria Bom Pão Ltda">
+      </div>
+      <div class="field">
         <label for="ativ">Atividade principal</label>
         <select id="ativ"></select>
         <p class="hint" id="ativHint"></p>
@@ -300,9 +307,13 @@ details.foot ul{margin:8px 0 0; padding-left:18px; display:grid; gap:6px}
         <div class="money"><span>R$</span><input id="fat" type="text" inputmode="decimal" value="" placeholder="0,00"></div>
       </div>
       <div class="field">
-        <label for="folha">Folha mensal (salários + pró-labore)</label>
+        <label for="prolab">Pró-labore dos sócios</label>
+        <div class="money"><span>R$</span><input id="prolab" type="text" inputmode="decimal" value="" placeholder="0,00"></div>
+      </div>
+      <div class="field">
+        <label for="folha">Salários dos funcionários</label>
         <div class="money"><span>R$</span><input id="folha" type="text" inputmode="decimal" value="" placeholder="0,00"></div>
-        <p class="hint" id="fatorR">Usada no Fator R do Simples e no INSS patronal.</p>
+        <p class="hint" id="fatorR">Usados no Fator R do Simples e no INSS patronal.</p>
       </div>
       <div class="field">
         <label for="desp">Compras e despesas com fornecedores</label>
@@ -336,12 +347,14 @@ details.foot ul{margin:8px 0 0; padding-left:18px; display:grid; gap:6px}
     <details class="prem">
       <summary>Ajustar alíquotas do cálculo</summary>
       <div class="prem-grid">
-        <div class="field"><label for="pCbs">CBS de referência (%)</label><input id="pCbs" type="number" step="0.1" value="8.8"></div>
-        <div class="field"><label for="pIbs">IBS de referência (%)</label><input id="pIbs" type="number" step="0.1" value="17.7"></div>
+        <div class="field"><label for="pCbs">CBS (%)</label><input id="pCbs" type="number" step="0.1" value="11.3"></div>
+        <div class="field"><label for="pIbs">IBS (%)</label><input id="pIbs" type="number" step="0.1" value="18.7"></div>
         <div class="field"><label for="pIss">ISS do município (%)</label><input id="pIss" type="number" step="0.5" min="2" max="5" value="5"></div>
         <div class="field"><label for="pIcms">ICMS interno RS (%)</label><input id="pIcms" type="number" step="0.5" value="17"></div>
+        <div class="field"><label for="pRat">RAT ajustado (%)</label><input id="pRat" type="number" step="0.5" min="0.5" max="6" value="2"></div>
+        <div class="field"><label for="pTerc">Outras entidades (%)</label><input id="pTerc" type="number" step="0.1" value="5.8"></div>
       </div>
-      <p class="hint" style="margin-top:10px">A soma de 26,5% é a estimativa do governo. A alíquota definitiva será fixada pelo Senado.</p>
+      <p class="hint" style="margin-top:10px">CBS de 11,3%: alíquota de 2027 calculada pelo TCU, que o Senado fixa até 15/12/2026. IBS de 18,7%: estimativa do Comitê Gestor do IBS. RAT e outras entidades incidem sobre os salários.</p>
     </details>
 
     <button type="submit" class="btn btn-red btn-mobile">Ver resultado</button>
@@ -352,6 +365,8 @@ details.foot ul{margin:8px 0 0; padding-left:18px; display:grid; gap:6px}
 
 <a class="fab wa" href="#" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg><span>WhatsApp</span></a>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script>
 /* Dados do escritório */
 const ESCRITORIO = { nome: "MAP Contabilidade", whatsapp: "(51) 99309-8750", email: "contato@mapcontabilidaders.com.br" };
@@ -422,7 +437,11 @@ function ivaRegular(y,inp){
   const liq=Math.max(0,deb-cred), sh=tB>0?t.cbs/tB:0;
   return {t,tS,tB,Pd,Re,RB,deb,cred,cbs:liq*sh,ibs:liq*(1-sh)};
 }
-function anexoDe(inp){ const a=ATIV[inp.ativ].anexo; return a==="R" ? (inp.R>0 && inp.F/inp.R>=.28 ? "III":"V") : a; }
+/* Fator R: pró-labore + salários + FGTS (8%) sobre o faturamento */
+const fatorR = inp => inp.R>0 ? (inp.PL + inp.S*1.08)/inp.R : 0;
+function anexoDe(inp){ const a=ATIV[inp.ativ].anexo; return a==="R" ? (fatorR(inp)>=.28 ? "III":"V") : a; }
+/* INSS patronal: 20% sobre pró-labore; sobre salários, 20% + RAT (+ outras entidades fora do Simples) */
+const cppFora = (inp,terc) => .2*inp.PL + (.2+inp.rat/100+(terc?inp.terc/100:0))*inp.S;
 function aliqSimples(an,rbt){
   let fi=LIMITES.findIndex(l=>rbt<=l); if(fi<0) fi=5;
   const [al,ded]=ANEXOS[an].al[fi];
@@ -442,7 +461,7 @@ function calcSimples(y,inp,hib){
   add(L,"irpj","IRPJ","renda",part("irpj"));
   add(L,"csll","CSLL","renda",part("csll"));
   if(rep.cpp) add(L,"cpp","INSS patronal (CPP no DAS)","cpp",part("cpp"));
-  if(an==="IV") add(L,"cppfora","INSS patronal 20% (fora do DAS)","cpp",.2*inp.F);
+  if(an==="IV") add(L,"cppfora","INSS patronal + RAT (fora do DAS)","cpp",cppFora(inp,false));
   if(rep.ipi) add(L,"ipi","IPI","old",part("ipi"));
   const pc=part("pis")+part("cofins");
   if(y<2027){ add(L,"pis","PIS","old",part("pis")); add(L,"cofins","Cofins","old",part("cofins")); }
@@ -450,6 +469,12 @@ function calcSimples(y,inp,hib){
   const lk=rep.icms?"icms":"iss", loc=part(lk);
   if(t.fo>0) add(L,lk,lk.toUpperCase(),"old",loc*t.fo);
   if(!h && y>=2029) add(L,"ibsdas","IBS dentro do DAS","novo",loc*(1-t.fo));
+  if(fi===5){ /* acima do sublimite de R$ 3,6 mi: ISS/ICMS, e depois o IBS, são pagos fora do DAS */
+    const A=ATIV[inp.ativ], tB=t.cbs+t.ibs;
+    const fora=A.tipo==="serv" ? inp.iss/100*dom : inp.icms/100*Math.max(0,dom-inp.D*(1-inp.e));
+    if(t.fo>0) add(L,"locfora",(A.tipo==="serv"?"ISS":"ICMS")+" fora do DAS (sublimite)","old",fora*t.fo);
+    if(!h && y>=2027) add(L,"ibsfora","IBS fora do DAS (sublimite)","novo",t.ibs*(1-A.red)*dom - inp.D*t.ibs/(1+tB));
+  }
   let credCli=0;
   if(h){ add(L,"cbs","CBS (por fora do DAS)","novo",v.cbs); add(L,"ibs","IBS (por fora do DAS)","novo",v.ibs); credCli=v.deb; }
   else if(y>=2027) credCli=pc+loc*(1-t.fo);
@@ -462,10 +487,12 @@ function calcPresumido(y,inp){
   if(A.tipo==="serv"){ if(t.fo>0) add(L,"iss","ISS","old",inp.iss/100*t.fo*v.Pd); }
   else if(t.fo>0) add(L,"icms","ICMS","old",inp.icms/100*t.fo*Math.max(0,v.Pd-inp.D*(1-inp.e)));
   if(y>=2027){ add(L,"cbs","CBS","novo",v.cbs); add(L,"ibs","IBS","novo",v.ibs); }
-  const pI=A.tipo==="serv"?.32:.08, pC=A.tipo==="serv"?.32:.12, bI=v.RB*pI;
+  /* LC 224/2025: presunção 10% maior sobre a receita que passar de R$ 5 milhões no ano */
+  const anual=12*v.RB, mult=1+.1*(anual>5e6?(anual-5e6)/anual:0);
+  const pI=A.tipo==="serv"?.32:.08, pC=A.tipo==="serv"?.32:.12, bI=v.RB*pI*mult;
   add(L,"irpj","IRPJ","renda",.15*bI+.10*Math.max(0,bI-20000));
-  add(L,"csll","CSLL","renda",.09*v.RB*pC);
-  add(L,"cppfora","INSS patronal 20%","cpp",.2*inp.F);
+  add(L,"csll","CSLL","renda",.09*v.RB*pC*mult);
+  add(L,"cppfora","INSS patronal, RAT e outras entidades","cpp",cppFora(inp,true));
   return fechar(L,{credCli:y>=2027?v.deb:0});
 }
 const serie = fn => ANOS.map(y=>({y,...fn(y)}));
@@ -473,10 +500,12 @@ const serie = fn => ANOS.map(y=>({y,...fn(y)}));
 function ler(){
   return {
     regime:$("regime").value, ativ:$("ativ").value,
-    R:parseMoney($("fat").value), F:parseMoney($("folha").value), D:parseMoney($("desp").value),
+    empresa:$("empresa").value.trim(),
+    R:parseMoney($("fat").value), PL:parseMoney($("prolab").value), S:parseMoney($("folha").value), D:parseMoney($("desp").value),
+    rat:num("pRat",2), terc:num("pTerc",5.8),
     cli:document.querySelector("input[name=cli]:checked").value,
     e:$("expS").checked ? Math.min(100,Math.max(0,num("expPct",0)))/100 : 0,
-    cbs:num("pCbs",8.8), ibs:num("pIbs",17.7), iss:num("pIss",5), icms:num("pIcms",17),
+    cbs:num("pCbs",11.3), ibs:num("pIbs",18.7), iss:num("pIss",5), icms:num("pIcms",17),
   };
 }
 
@@ -518,12 +547,13 @@ function render(){
   const inp=ler(), A=ATIV[inp.ativ], res=$("res"), an=anexoDe(inp);
   $("ativHint").textContent = (A.red ? `Redução de ${A.red*100}% nas alíquotas de IBS e CBS. ` : "Alíquota cheia de IBS e CBS. ")
     + (A.anexo==="R" ? "No Simples, depende do Fator R." : `No Simples, Anexo ${A.anexo}.`);
-  const fr=inp.R>0?inp.F/inp.R:0;
-  $("fatorR").textContent = inp.R<=0 ? "Usada no Fator R do Simples e no INSS patronal."
+  const fr=fatorR(inp);
+  $("fatorR").textContent = inp.R<=0 ? "Usados no Fator R do Simples e no INSS patronal."
     : A.anexo==="R"
-    ? `Fator R: ${pct(fr)} → Anexo ${an} do Simples ${fr>=.28?"(folha acima de 28%)":"(para ir ao Anexo III, a folha precisa chegar a 28%)"}.`
-    : "Usada no INSS patronal.";
+    ? `Fator R: ${pct(fr)} (pró-labore + salários + FGTS) → Anexo ${an} do Simples ${fr>=.28?"(acima de 28%)":"(para ir ao Anexo III, precisa chegar a 28%)"}.`
+    : "Usados no INSS patronal.";
   $("expBox").hidden = !$("expS").checked;
+  LAST=null;
 
   if(inp.R<=0){
     res.innerHTML=`<div class="card verdict t-info"><div class="txt"><span class="pill">Como funciona</span>
@@ -576,6 +606,7 @@ function render(){
       <p>Em 2033, a estimativa é de <b>${money(d33.total)}</b> por mês, contra <b>${money(hoje.total)}</b> hoje. ${explica}</p></div>
     <div class="big"><span class="v">${bigV}</span><span class="l">em 2033, comparado a hoje</span></div>
   </div>
+  <div class="pdfbar"><button type="button" class="btn btn-red" data-pdf>${PDF_ICON}Baixar relatório em PDF</button><span class="hint" id="pdfMsg" role="status"></span></div>
   <div class="tiles">${tiles}</div>
   <div class="card chart"><h3>Imposto mensal, ano a ano</h3>${legenda()}${grafico(main)}</div>`;
 
@@ -584,6 +615,7 @@ function render(){
   html+=`<div class="card"><h3>Detalhe por tributo · ${nomeMain}</h3>${tabela(main,inp.R)}</div>`;
   html+=ctaHTML()+rodape();
   res.innerHTML=html;
+  LAST={inp,A,an,main,nomeMain,puro,hib,pres,simplesOK,isSimples,titulo,explica,bigV,rel,aviso:aviso.replace(/<[^>]+>/g,"")};
 }
 
 function blocoSimples(inp,puro,hib){
@@ -634,8 +666,173 @@ function rodape(){
     <li>Transição da LC 214/2025. Em 2026 o teste de CBS (0,9%) e IBS (0,1%) é compensado e não entra na conta. Em 2027 e 2028: CBS de referência menos 0,1 ponto e IBS de 0,1%. De 2029 a 2032: ICMS e ISS em 90%, 80%, 70% e 60%. Em 2033: só IBS e CBS.</li>
     <li>IBS e CBS são calculados por fora do preço, com crédito sobre as compras informadas, supondo fornecedores no regime regular. Exportações não pagam IBS, CBS, PIS, Cofins nem ISS.</li>
     <li>Reduções de 30% (profissões intelectuais regulamentadas) e 60% (saúde e educação) conforme os anexos da LC 214/2025. A atividade específica precisa ser confirmada.</li>
-    <li>Simples: tabelas e partilha da LC 123/2006, sem o sublimite estadual de R$ 3,6 milhões. Presunção de 32% para serviços e 8%/12% para comércio e indústria. INSS patronal de 20%, sem RAT e terceiros. Imposto Seletivo não considerado.</li>
+${PREMISSAS.map(p=>`<li>${p}</li>`).join("")}
   </ul></details>`;
+}
+const PREMISSAS=[
+  "Transição da LC 214/2025. Em 2026 o teste de CBS (0,9%) e IBS (0,1%) é compensado e não entra na conta. Em 2027 e 2028: CBS menos 0,1 ponto e IBS de 0,1%. De 2029 a 2032: ICMS e ISS em 90%, 80%, 70% e 60%, e o IBS sobe na mesma proporção. Em 2033: só IBS e CBS.",
+  "CBS de 11,3%: alíquota de referência de 2027 calculada pelo TCU (o Senado fixa até 15/12/2026). IBS de 18,7%: estimativa do Comitê Gestor do IBS (Resolução CGIBS 14/2026). As alíquotas futuras são revistas a cada ano e podem mudar.",
+  "IBS e CBS são calculados por fora do preço, com crédito sobre as compras informadas, supondo fornecedores no regime regular. Exportações não pagam IBS, CBS, PIS, Cofins nem ISS.",
+  "Reduções de 30% (profissões intelectuais regulamentadas) e 60% (saúde e educação) conforme os anexos da LC 214/2025. A atividade específica precisa ser confirmada.",
+  "Simples: tabelas e partilha da LC 123/2006. Fator R com pró-labore, salários e FGTS. Acima de R$ 3,6 milhões por ano (sublimite), ISS e ICMS, e depois o IBS, são pagos fora do DAS.",
+  "Lucro Presumido: presunção de 32% para serviços e 8%/12% para comércio e indústria, 10% maior sobre a receita acima de R$ 5 milhões por ano (LC 224/2025, com decisões judiciais suspendendo a regra para algumas empresas). INSS de 20% sobre o pró-labore e de 20% + RAT + outras entidades sobre os salários.",
+  "Não considera Lucro Real, Imposto Seletivo, regimes específicos nem a tributação de dividendos da Lei 15.270/2025.",
+];
+
+/* ---------- relatório PDF ---------- */
+let LAST=null;
+const PDF_ICON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>`;
+const txt = s => String(s).replace(/[  ]/g," ").replace(/−/g,"-").replace(/→/g,"->");
+const RGB={red:[208,23,31],ink:[20,18,19],muted:[107,101,102],line:[232,228,228],soft:[245,244,244],old:[171,165,166],novo:[208,23,31],renda:[60,55,56],cpp:[218,213,213]};
+
+async function salvarPDF(doc,nome){
+  const c=window.claude;
+  if(c && typeof c.use==="function"){
+    const d=await Promise.race([c.use("downloads").catch(()=>null), new Promise(r=>setTimeout(()=>r(null),8000))]);
+    if(!d) return false;
+    await d.save({filename:nome, data:doc.output("blob")});
+    return true;
+  }
+  doc.save(nome); return true;
+}
+
+async function gerarPDF(btn){
+  const msg=$("pdfMsg");
+  if(!LAST) return;
+  if(!window.jspdf || !window.jspdf.jsPDF){ msg.textContent="Não foi possível carregar o gerador de PDF. Verifique a conexão e tente de novo."; return; }
+  btn.disabled=true; msg.textContent="Gerando o relatório…";
+  try{
+    const doc=buildPDF(LAST);
+    const nome="Simulacao-Reforma-Tributaria"+(LAST.inp.empresa?"-"+LAST.inp.empresa.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"-").replace(/^-|-$/g,""):"")+".pdf";
+    const ok=await salvarPDF(doc,nome);
+    msg.textContent= ok ? "Relatório pronto. Se o navegador pedir, confirme o download." : "O download não está disponível nesta visualização. Use a calculadora no site da MAP.";
+  }catch(e){ msg.textContent="Não foi possível gerar o PDF. Tente de novo."; }
+  btn.disabled=false;
+}
+
+function buildPDF(L){
+  const {jsPDF}=window.jspdf, doc=new jsPDF({unit:"mm",format:"a4",compress:true});
+  const W=210, M=15, CW=W-2*M, inp=L.inp;
+  const fill=c=>doc.setFillColor(...c), color=c=>doc.setTextColor(...c), draw=c=>doc.setDrawColor(...c);
+  let y=0;
+  const novaPag=need=>{ if(y+need>275){ doc.addPage(); y=20; } };
+  const titulo=t=>{ novaPag(14); doc.setFont("helvetica","bold"); doc.setFontSize(12); color(RGB.ink); doc.text(txt(t),M,y); fill(RGB.red); doc.rect(M,y+1.8,12,0.8,"F"); y+=8; };
+  const para=(t,size=9.5,c=RGB.muted,gap=1.5)=>{ doc.setFont("helvetica","normal"); doc.setFontSize(size); color(c); const ls=doc.splitTextToSize(txt(t),CW); novaPag(ls.length*size*.42+gap); doc.text(ls,M,y); y+=ls.length*size*.42+gap; };
+  const tabelaPDF=(head,body,opts={})=>{ doc.autoTable(Object.assign({startY:y,head:[head],body,margin:{left:M,right:M,top:20,bottom:22},theme:"grid",
+      styles:{font:"helvetica",fontSize:8,cellPadding:1.8,lineColor:RGB.line,lineWidth:.2,textColor:RGB.ink},
+      headStyles:{fillColor:RGB.ink,textColor:255,fontStyle:"bold"}, alternateRowStyles:{fillColor:[250,249,249]}},opts)); y=doc.lastAutoTable.finalY+8; };
+
+  /* cabeçalho */
+  const logo=document.querySelector(".logo");
+  try{ doc.addImage(logo.src,"PNG",M,10,46,46*218/640); }catch(e){}
+  doc.setFont("helvetica","bold"); doc.setFontSize(13); color(RGB.ink);
+  doc.text("Simulação da Reforma Tributária",W-M,16,{align:"right"});
+  doc.setFont("helvetica","normal"); doc.setFontSize(8.5); color(RGB.muted);
+  doc.text("Relatório gerado em "+new Date().toLocaleDateString("pt-BR"),W-M,21.5,{align:"right"});
+  doc.text("IBS e CBS · LC 214/2025",W-M,26,{align:"right"});
+  fill(RGB.red); doc.rect(0,32,W,1.2,"F");
+  y=43;
+  doc.setFont("helvetica","bold"); doc.setFontSize(16); color(RGB.ink);
+  doc.text(txt(inp.empresa||"Simulação para sua empresa"),M,y); y+=8;
+
+  /* dados informados */
+  titulo("Dados informados");
+  const regimeNome={simples:"Simples Nacional",presumido:"Lucro Presumido",nova:"Ainda não tem empresa"}[inp.regime]||inp.regime;
+  const dados=[
+    ["Regime atual",regimeNome],["Atividade",L.A.nome],["Faturamento médio mensal",money(inp.R)],
+    ["Pró-labore dos sócios",money(inp.PL)],["Salários dos funcionários",money(inp.S)],["Compras e despesas com fornecedores",money(inp.D)],
+    ["Vende principalmente para",inp.cli==="pf"?"Pessoas físicas":"Empresas"],["Faturamento vindo do exterior",pct(inp.e,0)],
+  ];
+  if(L.isSimples) dados.push(["Enquadramento no Simples",`Anexo ${L.an}, alíquota efetiva de ${pct(L.puro[0].eff,2)}`+(ATIV[inp.ativ].anexo==="R"?` (Fator R ${pct(fatorR(inp))})`:"")]);
+  tabelaPDF(["Item","Valor"],dados.map(r=>r.map(txt)),{columnStyles:{0:{cellWidth:70,textColor:RGB.muted},1:{fontStyle:"bold"}}});
+
+  /* resultado */
+  titulo("Resultado: "+L.nomeMain);
+  if(L.aviso) para(L.aviso,9,RGB.red);
+  const hoje=L.main[0], d27=L.main[1], d33=L.main[7];
+  novaPag(40);
+  doc.setFont("helvetica","bold"); doc.setFontSize(12); color(RGB.ink);
+  const tl=doc.splitTextToSize(txt(L.titulo),CW-45); doc.text(tl,M,y);
+  const tom=Math.abs(L.rel)<.03?RGB.muted:L.rel>0?[180,83,9]:[21,128,61];
+  doc.setFontSize(24); color(tom); doc.text(txt(L.bigV),W-M,y+3,{align:"right"});
+  doc.setFont("helvetica","normal"); doc.setFontSize(7.5); color(RGB.muted); doc.text("em 2033, comparado a hoje",W-M,y+8,{align:"right"});
+  y+=Math.max(tl.length*5.2+3,15);
+  para(`Em 2033, a estimativa é de ${money(d33.total)} por mês, contra ${money(hoje.total)} hoje. ${L.explica}`,9.5,RGB.ink,5);
+
+  /* cartões */
+  novaPag(28);
+  const cw=(CW-8)/3;
+  [["Hoje (2026)",hoje],["2027",d27],["2033",d33]].forEach(([n,d],i)=>{
+    const x=M+i*(cw+4); fill(i===2?[252,232,233]:RGB.soft); doc.roundedRect(x,y,cw,22,2,2,"F");
+    doc.setFont("helvetica","bold"); doc.setFontSize(8); color(RGB.muted); doc.text(n.toUpperCase(),x+4,y+6);
+    doc.setFontSize(14); color(i===2?RGB.red:RGB.ink); doc.text(txt(money(d.total)),x+4,y+13.5);
+    doc.setFont("helvetica","normal"); doc.setFontSize(7.5); color(RGB.muted); doc.text(txt(pct(d.total/inp.R)+" do faturamento por mês"),x+4,y+18.5);
+  });
+  y+=30;
+
+  /* gráfico */
+  titulo("Imposto mensal, ano a ano");
+  novaPag(70);
+  const gh=50, gx=M, gw=CW, base=y+gh, max=Math.max(...L.main.map(d=>d.total))*1.12, slot=gw/L.main.length, bw=slot*.5;
+  draw(RGB.line); doc.setLineWidth(.2);
+  [.25,.5,.75,1].forEach(f=>doc.line(gx,base-gh*f,gx+gw,base-gh*f));
+  L.main.forEach((d,i)=>{
+    const x=gx+slot*i+(slot-bw)/2; let yy=base;
+    [["cpp",RGB.cpp],["renda",RGB.renda],["old",RGB.old],["novo",RGB.novo]].forEach(([k,c])=>{ const h=gh*d.g[k]/max; if(h>.05){ yy-=h; fill(c); doc.rect(x,yy,bw,h,"F"); } });
+    doc.setFont("helvetica","bold"); doc.setFontSize(6.8); color(RGB.ink); doc.text(txt(kfmt(d.total)),x+bw/2,yy-1.5,{align:"center"});
+    doc.setFont("helvetica","normal"); doc.setFontSize(7.5); color(RGB.muted); doc.text(String(d.y),x+bw/2,base+4.5,{align:"center"});
+  });
+  y=base+10;
+  let lx=M; doc.setFontSize(7.5);
+  [["CBS e IBS",RGB.novo],["PIS, Cofins, ISS, ICMS e IPI",RGB.old],["IRPJ e CSLL",RGB.renda],["INSS patronal",RGB.cpp]].forEach(([n,c])=>{ fill(c); doc.rect(lx,y-2.3,2.6,2.6,"F"); color(RGB.muted); doc.text(n,lx+4,y); lx+=doc.getTextWidth(n)+11; });
+  y+=9;
+
+  /* detalhe */
+  titulo("Detalhe por tributo (valores mensais)");
+  const keys=[], lab={};
+  L.main.forEach(d=>d.lines.forEach(l=>{ if(!(l.k in lab)){ keys.push(l.k); lab[l.k]=l.label; } }));
+  const val=(d,k)=>{ const l=d.lines.find(x=>x.k===k); return l&&l.v>.5?txt(money(l.v)):"–"; };
+  const body=keys.map(k=>[txt(lab[k]),...L.main.map(d=>val(d,k))]);
+  body.push(["Total",...L.main.map(d=>txt(money(d.total)))]);
+  body.push(["Sobre o faturamento",...L.main.map(d=>txt(pct(d.total/inp.R)))]);
+  tabelaPDF(["Tributo",...L.main.map(d=>String(d.y))],body,{styles:{font:"helvetica",fontSize:7,cellPadding:1.4,lineColor:RGB.line,lineWidth:.2,textColor:RGB.ink,halign:"right"},
+    columnStyles:{0:{halign:"left",cellWidth:46}}, didParseCell:c=>{ if(c.column.index===0) c.cell.styles.halign="left"; else if(c.section==="head") c.cell.styles.halign="right"; if(c.section==="body"&&c.row.index>=body.length-2) c.cell.styles.fontStyle="bold"; }});
+
+  /* simples tradicional x híbrido */
+  if(L.isSimples && inp.regime!=="presumido"){
+    titulo("Simples tradicional ou híbrido (2033)");
+    const p=L.puro[7], h=L.hib[7];
+    tabelaPDF(["Opção","Imposto por mês","Sobre o faturamento","Crédito do cliente a cada R$ 100"],[
+      ["Simples tradicional",money(p.total),pct(p.total/inp.R),brl2.format(p.credCli/inp.R*100)],
+      ["Simples híbrido",money(h.total),pct(h.total/inp.R),brl2.format(h.credCli/inp.R*100)],
+    ].map(r=>r.map(txt)),{columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"}}});
+    const dif=h.total-p.total;
+    para(inp.cli==="pf" ? "Como os clientes são pessoas físicas, eles não aproveitam crédito. Ficar no Simples tradicional tende a ser o caminho mais barato."
+      : dif<=0 ? "O modelo híbrido sai mais barato e gera mais crédito para os clientes. Vale avaliar a opção já para 2027."
+      : `O modelo híbrido custa ${money(dif)} a mais por mês, mas os clientes empresas aproveitam mais crédito. Se isso ajudar a manter ou ganhar contratos, pode compensar.`,9,RGB.ink,6);
+  }
+
+  /* comparação de regimes */
+  titulo("Comparação de regimes em 2033");
+  const ops=[["Simples tradicional",L.simplesOK?L.puro:null],["Simples híbrido",L.simplesOK?L.hib:null],["Lucro Presumido",L.pres]];
+  const min=Math.min(...ops.filter(o=>o[1]).map(o=>o[1][7].total));
+  tabelaPDF(["Regime","Hoje (2026)","2033","Sobre o faturamento em 2033"],ops.map(([n,s])=>s?[n+(s[7].total===min?"  (menor custo)":""),money(s[0].total),money(s[7].total),pct(s[7].total/inp.R)]:[n,"Fora do limite","–","–"]).map(r=>r.map(txt)),
+    {columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"}}, didParseCell:c=>{ if(c.section==="body"&&String(c.cell.raw).includes("menor custo")) c.cell.styles.fontStyle="bold"; }});
+
+  /* premissas */
+  titulo("Premissas do cálculo");
+  para("Valores mensais estimados, sem valor de consultoria. O faturamento informado é tratado como o valor total pago pelo cliente.",8,RGB.muted,2);
+  PREMISSAS.forEach(p=>para("• "+p,8,RGB.muted,1.6));
+
+  /* rodapé */
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){
+    doc.setPage(i); fill(RGB.ink); doc.rect(0,284,W,13,"F");
+    doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(255,255,255);
+    doc.text(txt(`${ESCRITORIO.nome}  ·  WhatsApp ${ESCRITORIO.whatsapp}  ·  ${ESCRITORIO.email}`),M,291.5);
+    doc.setFont("helvetica","normal"); doc.text(`${i}/${n}`,W-M,291.5,{align:"right"});
+  }
+  return doc;
 }
 
 /* ---------- eventos ---------- */
@@ -646,8 +843,10 @@ function init(){
   const f=$("f");
   f.addEventListener("input",render);
   f.addEventListener("change",render);
-  ["fat","folha","desp"].forEach(id=>$(id).addEventListener("blur",e=>{fmtMoneyInput(e.target); render();}));
+  ["fat","prolab","folha","desp"].forEach(id=>$(id).addEventListener("blur",e=>{fmtMoneyInput(e.target); render();}));
   f.addEventListener("submit",e=>{e.preventDefault(); $("res").scrollIntoView({behavior:"smooth"});});
+  $("res").addEventListener("click",e=>{ const b=e.target.closest("[data-pdf]"); if(b) gerarPDF(b); });
+  try{ if(window.claude && typeof window.claude.use==="function") window.claude.use("downloads").catch(()=>null); }catch(e){}
   render();
 }
 init();
