@@ -380,7 +380,7 @@ const R = (irpj,csll,cofins,pis,cpp,ipi,iss,icms)=>({irpj,csll,cofins,pis,cpp,ip
 const rep5 = (x,f6)=>[x,x,x,x,x,f6];
 const ANEXOS = {
   I:  {al:[[.04,0],[.073,5940],[.095,13860],[.107,22500],[.143,87300],[.19,378000]],
-       rep:rep5(R(5.5,3.5,12.74,2.76,41.5,0,0,34), R(13.5,10,28.27,6.13,42.1,0,0,0))},
+       rep:(()=>{const a=R(5.5,3.5,12.74,2.76,41.5,0,0,34), b=R(5.5,3.5,12.74,2.76,42,0,0,33.5); return [a,a,b,b,b,R(13.5,10,28.27,6.13,42.1,0,0,0)];})()},
   II: {al:[[.045,0],[.078,5940],[.10,13860],[.112,22500],[.147,85500],[.30,720000]],
        rep:rep5(R(5.5,3.5,11.51,2.49,37.5,7.5,0,32), R(8.5,7.5,20.96,4.54,23.5,35,0,0))},
   III:{al:[[.06,0],[.112,9360],[.135,17640],[.16,35640],[.21,125640],[.33,648000]],
@@ -772,8 +772,8 @@ function buildPDF(L){
   y+=30;
 
   /* gráfico */
+  novaPag(85);
   titulo("Imposto mensal, ano a ano");
-  novaPag(70);
   const gh=50, gx=M, gw=CW, base=y+gh, max=Math.max(...L.main.map(d=>d.total))*1.12, slot=gw/L.main.length, bw=slot*.5;
   draw(RGB.line); doc.setLineWidth(.2);
   [.25,.5,.75,1].forEach(f=>doc.line(gx,base-gh*f,gx+gw,base-gh*f));
