@@ -638,15 +638,16 @@ function blocoSimples(inp,puro,hib){
 
 function comparaRegimes(inp,puro,hib,pres,ok){
   const ops=[
-    {n:"Simples tradicional", d:ok?puro[7]:null, h:ok?puro[0]:null},
-    {n:"Simples híbrido", d:ok?hib[7]:null, h:ok?hib[0]:null},
-    {n:"Lucro Presumido", d:pres[7], h:pres[0]},
-  ];
+    {n:"Simples tradicional", s:ok?puro:null},
+    {n:"Simples híbrido", s:ok?hib:null, hib:true},
+    {n:"Lucro Presumido", s:pres},
+  ].map(o=>Object.assign(o,{d:o.s?o.s[7]:null}));
   const min=Math.min(...ops.filter(o=>o.d).map(o=>o.d.total));
   return `<div class="card"><h3>Qual regime pesa menos em 2033?</h3>
-    <p>Mesmo faturamento, folha e despesas nos três regimes, com a transição concluída. O Lucro Real não entra nesta simulação.</p>
+    <p>Mesmo faturamento, folha e despesas nos três regimes. O valor grande é 2033, com a transição concluída. O Lucro Real não entra nesta simulação.</p>
     <div class="cmp">${ops.map(o=>o.d?`<div class="opt${o.d.total===min?" best":""}">${o.d.total===min?`<span class="pill">Menor custo</span>`:""}<span class="nm">${o.n}</span>
-      <span class="val">${money(o.d.total)}</span><span class="sub">${pct(o.d.total/inp.R)} do faturamento · hoje ${money(o.h.total)}</span></div>`
+      <span class="val">${money(o.d.total)}</span><span class="sub">${pct(o.d.total/inp.R)} do faturamento em 2033</span>
+      <span class="sub">Hoje: ${o.hib?"só a partir de 2027":money(o.s[0].total)} · 2027: ${money(o.s[1].total)}</span></div>`
       :`<div class="opt"><span class="nm">${o.n}</span><span class="na">Fora do limite de R$ 4,8 milhões por ano</span></div>`).join("")}</div></div>`;
 }
 
@@ -813,11 +814,12 @@ function buildPDF(L){
   }
 
   /* comparação de regimes */
-  titulo("Comparação de regimes em 2033");
+  titulo("Comparação de regimes: hoje, 2027 e 2033");
   const ops=[["Simples tradicional",L.simplesOK?L.puro:null],["Simples híbrido",L.simplesOK?L.hib:null],["Lucro Presumido",L.pres]];
   const min=Math.min(...ops.filter(o=>o[1]).map(o=>o[1][7].total));
-  tabelaPDF(["Regime","Hoje (2026)","2033","Sobre o faturamento em 2033"],ops.map(([n,s])=>s?[n+(s[7].total===min?"  (menor custo)":""),money(s[0].total),money(s[7].total),pct(s[7].total/inp.R)]:[n,"Fora do limite","–","–"]).map(r=>r.map(txt)),
-    {columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"}}, didParseCell:c=>{ if(c.section==="body"&&String(c.cell.raw).includes("menor custo")) c.cell.styles.fontStyle="bold"; }});
+  tabelaPDF(["Regime","Hoje (2026)","2027","2033","% do faturamento em 2033"],ops.map(([n,s])=>s?[n+(s[7].total===min?"  (menor custo)":""),n==="Simples híbrido"?"a partir de 2027":money(s[0].total),money(s[1].total),money(s[7].total),pct(s[7].total/inp.R)]:[n,"Fora do limite","–","–","–"]).map(r=>r.map(txt)),
+    {columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"}}, didParseCell:c=>{ if(c.section==="head"&&c.column.index>0) c.cell.styles.halign="right"; if(c.section==="body"&&String(c.cell.raw).includes("menor custo")) c.cell.styles.fontStyle="bold"; }});
+  para("O Simples híbrido (IBS e CBS pagos por fora do DAS) só pode ser escolhido a partir de 2027. Em 2026, toda empresa do Simples está no modelo tradicional.",8,RGB.muted,6);
 
   /* premissas */
   titulo("Premissas do cálculo");
